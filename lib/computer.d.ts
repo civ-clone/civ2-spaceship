@@ -111,7 +111,7 @@ export type LaunchWait =
  * 1. never below 40% success (life support not applied);
  * 2. once its structurals and both components are built in full;
  * 3. else, once a person's ship has launched, only if it would arrive before the earliest of them: never, once one has
- *    landed, as the original keeps a landed ship's flag and arrival year;
+ *    landed, as the original keeps a landed ship's flag and arrival year (until its player loses their capital);
  * 4. else, above King, it waits while another computer player's ship in flight arrives first (`wait`);
  * 5. else when its success is over 75%, or a person's player is stronger, or a person has a ship and more than 999 gold.
  */

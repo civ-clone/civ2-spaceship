@@ -30,11 +30,13 @@ export const groupKinds: number[][] = [
 export interface OtherShip {
   /** Whether a person plays it. */
   human: boolean;
-  /** Whether it has launched (and not been lost). */
+  /** Whether it has launched (and not been lost): a landed ship still has, as in the original (`SHIP_LAUNCHED`). */
   launched: boolean;
+  /** Whether it has landed, as it may have in a game carried on after its ending. */
+  landed: boolean;
   /** Whether it has any part, or has launched (`civ_spaceship_exists`). */
   exists: boolean;
-  /** The year it arrives: as launched, or as it would if it launched now. 0 for a ship with no part. */
+  /** The year it arrives: as launched (in the past, for a landed ship), or as it would if it launched now. 0 for a ship with no part. */
   arrivalYear: number;
   /** Whether its player ranks above the computer player by power (the original's higher `power_rank`). */
   stronger: boolean;
@@ -255,7 +257,7 @@ export type LaunchWait =
    *  in practice, so it never waits.
    */
   | 'classic'
-  /** Waits while another computer player's ship in flight arrives before this one would. */
+  /** Waits while another computer player's ship in flight, not one that has landed, arrives before this one would. */
   | 'other-computers';
 
 /**
@@ -263,7 +265,8 @@ export type LaunchWait =
  *
  * 1. never below 40% success (life support not applied);
  * 2. once its structurals and both components are built in full;
- * 3. else, while a person's ship is in flight, only if it would arrive before the earliest of them;
+ * 3. else, once a person's ship has launched, only if it would arrive before the earliest of them: never, once one has
+ *    landed, as the original keeps a landed ship's flag and arrival year;
  * 4. else, above King, it waits while another computer player's ship in flight arrives first (`wait`);
  * 5. else when its success is over 75%, or a person's player is stronger, or a person has a ship and more than 999 gold.
  */
@@ -289,12 +292,12 @@ export const launches = (
     return true;
   }
 
-  const humansInFlight = ship.others.filter(
+  const humansLaunched = ship.others.filter(
     (other: OtherShip): boolean => other.human && other.launched
   );
 
-  if (humansInFlight.length > 0) {
-    const earliest = humansInFlight.reduce(
+  if (humansLaunched.length > 0) {
+    const earliest = humansLaunched.reduce(
       (year: number, other: OtherShip): number =>
         Math.min(year, other.arrivalYear),
       Infinity
@@ -310,7 +313,10 @@ export const launches = (
     if (
       ship.others.some(
         (other: OtherShip): boolean =>
-          !other.human && other.launched && other.arrivalYear < against
+          !other.human &&
+          other.launched &&
+          !(wait === 'other-computers' && other.landed) &&
+          other.arrivalYear < against
       )
     ) {
       return false;

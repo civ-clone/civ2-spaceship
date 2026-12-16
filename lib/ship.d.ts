@@ -30,6 +30,11 @@ export declare const hasSpaceship: (
   player: Player,
   spaceshipRegistry?: SpaceshipRegistry
 ) => boolean;
+/** `player`'s ship that has launched, in flight or landed, or `null`. A lost ship doesn't count. */
+export declare const launchedShip: (
+  player: Player,
+  spaceshipRegistry?: SpaceshipRegistry
+) => Spaceship | null;
 /**
  * Whether `player`'s ship has launched (`civ_spaceship_launched`, `SHIP_LAUNCHED`): one in flight or one that has
  *  landed. A lost ship doesn't count: its player may build another.

@@ -28,6 +28,7 @@ import {
   hasFusion,
   hasLaunched,
   hasSpaceship,
+  launchedShip,
 } from '../../lib/ship';
 import { Year, instance as yearInstance } from '@civ-clone/core-game-year/Year';
 import { parts, partTypes } from '../../data/parts';
@@ -120,12 +121,15 @@ export const computerShip = (
     others: players
       .filter((other: Player): boolean => other !== player)
       .map((other: Player): OtherShip => {
-        const ship = spaceshipRegistry.getActiveByPlayer(other),
-          exists = hasSpaceship(other, spaceshipRegistry);
+        // A landed ship is no longer active, but still the player's, launched and with its arrival year past.
+        const launched = launchedShip(other, spaceshipRegistry),
+          ship = launched ?? spaceshipRegistry.getActiveByPlayer(other),
+          exists = launched !== null || hasSpaceship(other, spaceshipRegistry);
 
         return {
           human: isHuman(other, clientRegistry),
-          launched: hasLaunched(other, spaceshipRegistry),
+          launched: launched !== null,
+          landed: launched !== null && launched.successful() === true,
           exists,
           arrivalYear:
             exists && ship !== null ? arrivalYear(ship, now, dependencies) : 0,

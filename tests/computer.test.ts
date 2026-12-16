@@ -48,8 +48,9 @@ import Superconductor from '@civ-clone/base-science-advance-superconductor/Super
 import Turn from '@civ-clone/core-turn-based-game/Turn';
 import Year from '@civ-clone/core-game-year/Year';
 import YearRule from '@civ-clone/core-game-year/Rules/Year';
-import { computerLaunchRule } from '../Rules/Spaceship/computer';
+import { computerLaunchRule, computerShip } from '../Rules/Spaceship/computer';
 import { expect } from 'chai';
+import { launchRecord } from '../lib/ship';
 import { register } from '../registerRules';
 
 const ship = (values: Partial<ComputerShip> = {}): ComputerShip => ({
@@ -66,6 +67,7 @@ const ship = (values: Partial<ComputerShip> = {}): ComputerShip => ({
 const other = (values: Partial<OtherShip> = {}): OtherShip => ({
   human: false,
   launched: false,
+  landed: false,
   exists: true,
   arrivalYear: 0,
   stronger: false,
@@ -280,6 +282,17 @@ describe('a computer player launching (spaceship_add_part)', (): void => {
     ).false;
     expect(launches(ship({ built, level: 4, others: late }), 'other-computers'))
       .true;
+    // Nor for one that has landed, in a game carried on (civ-clone/web-renderer#1131).
+    expect(
+      launches(
+        ship({
+          built,
+          level: 4,
+          others: [other({ launched: true, landed: true, arrivalYear: 1890 })],
+        }),
+        'other-computers'
+      )
+    ).true;
     // At King and below it doesn't wait.
     expect(
       launches(ship({ built, level: 3, others: early }), 'other-computers')
@@ -451,5 +464,44 @@ describe('the computer players rules (base-spaceship ComputerSpaceshipPart, Comp
         stronger.game.spaceships.getActiveByPlayer(stronger.computer)!
       )
     ).eql([true]);
+  });
+
+  it('reads a landed ship as launched, with the year it arrived (civ-clone/web-renderer#1131)', (): void => {
+    const { complete, computer, game, person, rules } = setUp(),
+      dependencies = {
+        clientRegistry: game.clients,
+        spaceshipRegistry: game.spaceships,
+        playerRegistry: game.players,
+        playerResearchRegistry: game.playerResearch,
+        pendingEffectRegistry: game.pendingEffects,
+        gameDifficultyRegistry: game.difficulty,
+        ruleRegistry: rules,
+        year: game.year,
+      };
+
+    ranked(rules, person, false);
+    ship15(complete, computer, 2);
+    ship15(complete, person, 2);
+
+    const landed = game.spaceships.getActiveByPlayer(person)!,
+      spaceship = game.spaceships.getActiveByPlayer(computer)!;
+
+    expect(landed.launch()).true;
+
+    const { arrivalYear } = launchRecord(landed, game.pendingEffects)!,
+      seen = () => computerShip(spaceship, dependencies).others[0];
+
+    expect(seen()).include({ launched: true, landed: false, arrivalYear });
+    game.turn.set(game.turn.value() + 100);
+    landed.check();
+    expect(landed.successful()).true;
+    expect(seen()).include({
+      launched: true,
+      landed: true,
+      exists: true,
+      arrivalYear,
+    });
+    // As the original's, whose landed ship keeps its flag and year: no computer player's ship can beat it.
+    expect(rules.process(ComputerLaunch, spaceship)).eql([false]);
   });
 });

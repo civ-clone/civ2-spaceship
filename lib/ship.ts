@@ -85,6 +85,18 @@ export const hasSpaceship = (
   );
 };
 
+/** `player`'s ship that has launched, in flight or landed, or `null`. A lost ship doesn't count. */
+export const launchedShip = (
+  player: Player,
+  spaceshipRegistry: SpaceshipRegistry = spaceshipRegistryInstance
+): Spaceship | null =>
+  spaceshipRegistry
+    .getBy('player', player)
+    .find(
+      (spaceship: Spaceship): boolean =>
+        spaceship.launched() !== false && spaceship.successful() !== false
+    ) ?? null;
+
 /**
  * Whether `player`'s ship has launched (`civ_spaceship_launched`, `SHIP_LAUNCHED`): one in flight or one that has
  *  landed. A lost ship doesn't count: its player may build another.
@@ -92,13 +104,7 @@ export const hasSpaceship = (
 export const hasLaunched = (
   player: Player,
   spaceshipRegistry: SpaceshipRegistry = spaceshipRegistryInstance
-): boolean =>
-  spaceshipRegistry
-    .getBy('player', player)
-    .some(
-      (spaceship: Spaceship): boolean =>
-        spaceship.launched() !== false && spaceship.successful() !== false
-    );
+): boolean => launchedShip(player, spaceshipRegistry) !== null;
 
 /**
  * The record of a launch, kept in the game's pending effects so it's saved: nothing discharges it. It holds whether the

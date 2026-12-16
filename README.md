@@ -104,3 +104,5 @@ Register `SpaceshipLayout` with the game's saveable classes. The launch record i
   support, where the original's would go.
 - A person's ship that hasn't launched arrives, to a computer player, in the year worked out now; the original reads
   the year last worked out for that person's ship.
+- In a game carried on after a ship has landed, the landed ship stays launched for good; the original forgets it, with its
+  flag and arrival year, if its player loses their capital later. Until then both hold back the computer players' launches.

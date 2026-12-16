@@ -57,10 +57,12 @@ const computerShip = (spaceship, dependencies = {}, building = [], forLaunch = t
         others: players
             .filter((other) => other !== player)
             .map((other) => {
-            const ship = spaceshipRegistry.getActiveByPlayer(other), exists = (0, ship_1.hasSpaceship)(other, spaceshipRegistry);
+            // A landed ship is no longer active, but still the player's, launched and with its arrival year past.
+            const launched = (0, ship_1.launchedShip)(other, spaceshipRegistry), ship = launched !== null && launched !== void 0 ? launched : spaceshipRegistry.getActiveByPlayer(other), exists = launched !== null || (0, ship_1.hasSpaceship)(other, spaceshipRegistry);
             return {
                 human: (0, isHuman_1.default)(other, clientRegistry),
-                launched: (0, ship_1.hasLaunched)(other, spaceshipRegistry),
+                launched: launched !== null,
+                landed: launched !== null && launched.successful() === true,
                 exists,
                 arrivalYear: exists && ship !== null ? (0, ship_1.arrivalYear)(ship, now, dependencies) : 0,
                 stronger: forLaunch && ranked.indexOf(other) < ranked.indexOf(player),
